@@ -1,6 +1,9 @@
+
 package com.nexora.app
 
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
@@ -34,6 +37,10 @@ private fun NexoraApp() {
     var loading by remember { mutableStateOf(false) }
     var accessToken by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf("") }
+
+    val mainHandler = remember {
+        Handler(Looper.getMainLooper())
+    }
 
     val dashboardViewModel = remember {
         OwnerDashboardViewModel()
@@ -83,13 +90,15 @@ private fun NexoraApp() {
                     loading = true
                     message = ""
 
+                    val ownerPassword = password
+
                     Thread {
                         val result = SupabaseAuth.login(
                             SupabaseConfig.OWNER_EMAIL,
-                            password
+                            ownerPassword
                         )
 
-                        runOnUiThread {
+                        mainHandler.post {
                             loading = false
                             message = result.message
 
