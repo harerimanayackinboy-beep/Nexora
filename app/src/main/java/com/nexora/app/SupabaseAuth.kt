@@ -1,6 +1,6 @@
-
 package com.nexora.app
 
+import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -15,9 +15,13 @@ data class OwnerLoginResult(
 
 object SupabaseAuth {
 
-    fun login(phone: String, password: String): OwnerLoginResult {
-        if (phone.isBlank() || password.isBlank()) {
-            return OwnerLoginResult(false, "Enter your phone number and password.")
+    fun login(email: String, password: String): OwnerLoginResult {
+
+        if (email.isBlank() || password.isBlank()) {
+            return OwnerLoginResult(
+                false,
+                "Enter your password."
+            )
         }
 
         return try {
@@ -25,7 +29,7 @@ object SupabaseAuth {
                 url = SupabaseConfig.AUTH_LOGIN_URL,
                 method = "POST",
                 body = JSONObject()
-                    .put("phone", phone.trim())
+                    .put("email", email.trim())
                     .put("password", password)
                     .toString()
             )
@@ -33,17 +37,26 @@ object SupabaseAuth {
             if (authResponse.first !in 200..299) {
                 return OwnerLoginResult(
                     false,
-                    errorMessage(authResponse.second, "Login failed. Check your details.")
+                    errorMessage(
+                        authResponse.second,
+                        "Login failed. Check your password."
+                    )
                 )
             }
 
             val session = JSONObject(authResponse.second)
+
             val accessToken = session.optString("access_token")
             val refreshToken = session.optString("refresh_token")
-            val userId = session.optJSONObject("user")?.optString("id")
+            val userId = session
+                .optJSONObject("user")
+                ?.optString("id")
 
             if (accessToken.isBlank() || userId.isNullOrBlank()) {
-                return OwnerLoginResult(false, "Supabase did not return a valid session.")
+                return OwnerLoginResult(
+                    false,
+                    "Supabase did not return a valid session."
+                )
             }
 
             val profileUrl =
@@ -59,26 +72,36 @@ object SupabaseAuth {
             if (profileResponse.first !in 200..299) {
                 return OwnerLoginResult(
                     false,
-                    "Could not verify your Owner account. Please try again."
+                    "Could not verify your Owner account."
                 )
             }
 
-            val profiles = org.json.JSONArray(profileResponse.second)
+            val profiles = JSONArray(profileResponse.second)
 
             if (profiles.length() == 0) {
-                return OwnerLoginResult(false, "Your account profile was not found.")
+                return OwnerLoginResult(
+                    false,
+                    "Owner profile not found in Nexora database."
+                )
             }
 
             val profile = profiles.getJSONObject(0)
+
             val role = profile.optString("account_role")
             val status = profile.optString("account_status")
 
             if (role != "owner") {
-                return OwnerLoginResult(false, "Access denied. Owner account required.")
+                return OwnerLoginResult(
+                    false,
+                    "Access denied. Owner account required."
+                )
             }
 
             if (status != "active") {
-                return OwnerLoginResult(false, "Your Owner account is not active.")
+                return OwnerLoginResult(
+                    false,
+                    "Your Owner account is not active."
+                )
             }
 
             OwnerLoginResult(
@@ -104,17 +127,23 @@ object SupabaseAuth {
         accessToken: String? = null
     ): Pair<Int, String> {
 
-        val connection = URL(url).openConnection() as HttpURLConnection
+        val connection =
+            URL(url).openConnection() as HttpURLConnection
 
         try {
             connection.requestMethod = method
             connection.connectTimeout = 15000
             connection.readTimeout = 15000
+
             connection.setRequestProperty(
                 "apikey",
                 SupabaseConfig.PUBLISHABLE_KEY
             )
-            connection.setRequestProperty("Accept", "application/json")
+
+            connection.setRequestProperty(
+                "Accept",
+                "application/json"
+            )
 
             if (accessToken != null) {
                 connection.setRequestProperty(
@@ -125,16 +154,19 @@ object SupabaseAuth {
 
             if (body != null) {
                 connection.doOutput = true
+
                 connection.setRequestProperty(
                     "Content-Type",
                     "application/json"
                 )
+
                 connection.outputStream.use { output ->
                     output.write(body.toByteArray(Charsets.UTF_8))
                 }
             }
 
             val statusCode = connection.responseCode
+
             val stream = if (statusCode in 200..299) {
                 connection.inputStream
             } else {
@@ -158,11 +190,15 @@ object SupabaseAuth {
     ): String {
         return try {
             val json = JSONObject(response)
+
             json.optString(
                 "msg",
                 json.optString(
                     "message",
-                    json.optString("error_description", fallback)
+                    json.optString(
+                        "error_description",
+                        fallback
+                    )
                 )
             )
         } catch (_: Exception) {
