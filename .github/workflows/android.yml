@@ -29,10 +29,36 @@ jobs:
         with:
           gradle-version: "8.9"
 
-      - name: Build debug APK
+      - name: Prepare Nexora signing key
+        shell: bash
+        env:
+          NEXORA_KEYSTORE_BASE64: ${{ secrets.NEXORA_KEYSTORE_BASE64 }}
+          NEXORA_STORE_PASSWORD: ${{ secrets.NEXORA_STORE_PASSWORD }}
+          NEXORA_KEY_ALIAS: ${{ secrets.NEXORA_KEY_ALIAS }}
+          NEXORA_KEY_PASSWORD: ${{ secrets.NEXORA_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+
+          test -n "$NEXORA_KEYSTORE_BASE64"
+          test -n "$NEXORA_STORE_PASSWORD"
+          test -n "$NEXORA_KEY_ALIAS"
+          test -n "$NEXORA_KEY_PASSWORD"
+
+          KEYSTORE_PATH="$RUNNER_TEMP/nexora-upload.jks"
+
+          printf '%s' "$NEXORA_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+
+          test -s "$KEYSTORE_PATH"
+
+          echo "NEXORA_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+          echo "NEXORA_STORE_PASSWORD=$NEXORA_STORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "NEXORA_KEY_ALIAS=$NEXORA_KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "NEXORA_KEY_PASSWORD=$NEXORA_KEY_PASSWORD" >> "$GITHUB_ENV"
+
+      - name: Build signed debug APK
         run: gradle --no-daemon assembleDebug --stacktrace
 
-      - name: Upload APK
+      - name: Upload signed APK
         uses: actions/upload-artifact@v4
         with:
           name: nexora-debug-apk
