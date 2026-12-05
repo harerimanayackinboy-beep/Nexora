@@ -21,57 +21,23 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme {
                 Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background
+                    modifier = Modifier.fillMaxSize()
                 ) {
                     NexoraApp(
                         onLogin = { phone, password, onResult ->
-                            loginOwner(phone, password, onResult)
-                        },
-                        onLoadDashboard = { token, onResult ->
-                            loadDashboard(token, onResult)
+                            Thread {
+                                val result =
+                                    SupabaseAuth.login(phone, password)
+
+                                runOnUiThread {
+                                    onResult(result)
+                                }
+                            }.start()
                         }
                     )
                 }
             }
         }
-    }
-
-    private fun loginOwner(
-        phone: String,
-        password: String,
-        onResult: (OwnerLoginResult) -> Unit
-    ) {
-        Thread {
-            val result = SupabaseAuth.login(phone, password)
-
-            runOnUiThread {
-                onResult(result)
-            }
-        }.start()
-    }
-
-    private fun loadDashboard(
-        token: String,
-        onResult: (OwnerDashboardState?, String) -> Unit
-    ) {
-        Thread {
-            try {
-                val state =
-                    OwnerDashboardRepository.loadDashboard(token)
-
-                runOnUiThread {
-                    onResult(state, "")
-                }
-            } catch (e: Exception) {
-                runOnUiThread {
-                    onResult(
-                        null,
-                        e.message ?: "Could not load dashboard"
-                    )
-                }
-            }
-        }.start()
     }
 }
 
@@ -81,10 +47,6 @@ private fun NexoraApp(
         String,
         String,
         (OwnerLoginResult) -> Unit
-    ) -> Unit,
-    onLoadDashboard: (
-        String,
-        (OwnerDashboardState?, String) -> Unit
     ) -> Unit
 ) {
     var phone by remember { mutableStateOf("") }
@@ -93,12 +55,16 @@ private fun NexoraApp(
     var accessToken by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf("") }
 
+    val dashboardViewModel = remember {
+        OwnerDashboardViewModel()
+    }
+
     val token = accessToken
 
     if (token != null) {
-        OwnerDashboardContent(
+        OwnerDashboardContainer(
             accessToken = token,
-            onLoadDashboard = onLoadDashboard
+            viewModel = dashboardViewModel
         )
     } else {
         Column(
@@ -115,10 +81,7 @@ private fun NexoraApp(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            Text(
-                text = "OWNER CONSOLE",
-                style = MaterialTheme.typography.titleMedium
-            )
+            Text("OWNER CONSOLE")
 
             Spacer(modifier = Modifier.height(32.dp))
 
@@ -131,8 +94,8 @@ private fun NexoraApp(
                     keyboardType = KeyboardType.Phone
                 ),
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !loading
+                enabled = !loading,
+                modifier = Modifier.fillMaxWidth()
             )
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -147,8 +110,8 @@ private fun NexoraApp(
                     keyboardType = KeyboardType.Password
                 ),
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !loading
+                enabled = !loading,
+                modifier = Modifier.fillMaxWidth()
             )
 
             Spacer(modifier = Modifier.height(20.dp))
@@ -162,7 +125,8 @@ private fun NexoraApp(
                         loading = false
                         message = result.message
 
-                        if (result.success &&
+                        if (
+                            result.success &&
                             !result.accessToken.isNullOrBlank()
                         ) {
                             accessToken = result.accessToken
@@ -194,46 +158,4 @@ private fun NexoraApp(
             Text("Authorized Owner only")
         }
     }
-}
-
-@Composable
-private fun OwnerDashboardContent(
-    accessToken: String,
-    onLoadDashboard: (
-        String,
-        (OwnerDashboardState?, String) -> Unit
-    ) -> Unit
-) {
-    var state by remember {
-        mutableStateOf(OwnerDashboardState())
-    }
-
-    var loading by remember { mutableStateOf(true) }
-    var error by remember { mutableStateOf("") }
-
-    fun refreshDashboard() {
-        loading = true
-        error = ""
-
-        onLoadDashboard(accessToken) { newState, message ->
-            loading = false
-
-            if (newState != null) {
-                state = newState
-            }
-
-            error = message
-        }
-    }
-
-    LaunchedEffect(accessToken) {
-        refreshDashboard()
-    }
-
-    OwnerDashboardScreen(
-        state = state,
-        loading = loading,
-        error = error,
-        onRefresh = { refreshDashboard() }
-    )
 }
