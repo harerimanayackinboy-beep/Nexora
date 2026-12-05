@@ -5,6 +5,18 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val nexoraKeyPath = System.getenv("NEXORA_KEYSTORE_PATH")
+val nexoraStorePassword = System.getenv("NEXORA_STORE_PASSWORD")
+val nexoraKeyAlias = System.getenv("NEXORA_KEY_ALIAS")
+val nexoraKeyPassword = System.getenv("NEXORA_KEY_PASSWORD")
+
+val hasNexoraSigning = listOf(
+    nexoraKeyPath,
+    nexoraStorePassword,
+    nexoraKeyAlias,
+    nexoraKeyPassword
+).all { !it.isNullOrBlank() }
+
 android {
     namespace = "com.nexora.app"
     compileSdk = 35
@@ -13,8 +25,27 @@ android {
         applicationId = "com.nexora.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
+    }
+
+    signingConfigs {
+        if (hasNexoraSigning) {
+            create("nexora") {
+                storeFile = file(nexoraKeyPath!!)
+                storePassword = nexoraStorePassword
+                keyAlias = nexoraKeyAlias
+                keyPassword = nexoraKeyPassword
+            }
+        }
+    }
+
+    buildTypes {
+        getByName("debug") {
+            if (hasNexoraSigning) {
+                signingConfig = signingConfigs.getByName("nexora")
+            }
+        }
     }
 
     buildFeatures {
