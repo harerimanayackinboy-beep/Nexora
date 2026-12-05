@@ -42,10 +42,15 @@ fun OwnerDataPlanScreen() {
             style = MaterialTheme.typography.titleLarge
         )
 
+        Text(
+            text = "Enter your Vodacom bundle amount manually.",
+            style = MaterialTheme.typography.bodyMedium
+        )
+
         OutlinedTextField(
             value = bundleInput,
             onValueChange = { bundleInput = it },
-            label = { Text("Total Vodacom bundle (GB)") },
+            label = { Text("Total bundle (GB)") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
@@ -53,7 +58,7 @@ fun OwnerDataPlanScreen() {
         OutlinedTextField(
             value = reserveInput,
             onValueChange = { reserveInput = it },
-            label = { Text("Data to keep for myself (GB)") },
+            label = { Text("Reserve for my own use (GB)") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
@@ -66,19 +71,18 @@ fun OwnerDataPlanScreen() {
                 if (
                     bundle == null ||
                     reserve == null ||
+                    !bundle.isFinite() ||
+                    !reserve.isFinite() ||
                     bundle < 0.0 ||
                     reserve < 0.0 ||
                     reserve > bundle
                 ) {
                     message = "Enter valid data amounts."
                 } else {
-                    val bundleBytes = (bundle * ONE_GB).toLong()
-                    val reserveBytes = (reserve * ONE_GB).toLong()
-
                     OwnerDataPlanStore.saveBundle(
                         context,
-                        bundleBytes,
-                        reserveBytes
+                        (bundle * ONE_GB).toLong(),
+                        (reserve * ONE_GB).toLong()
                     )
 
                     plan = OwnerDataPlanStore.load(context)
@@ -90,24 +94,16 @@ fun OwnerDataPlanScreen() {
             Text("SAVE DATA PLAN")
         }
 
-        Card(modifier = Modifier.fillMaxWidth()) {
+        Card(
+            modifier = Modifier.fillMaxWidth()
+        ) {
             Column(
                 modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 DataPlanValue(
-                    "My total bundle",
+                    "Bundle entered",
                     formatPlanData(plan.bundleBytes)
-                )
-
-                DataPlanValue(
-                    "Shared by Nexora",
-                    formatPlanData(plan.sharedBytes)
-                )
-
-                DataPlanValue(
-                    "My remaining data",
-                    formatPlanData(plan.remainingBytes)
                 )
 
                 DataPlanValue(
@@ -118,16 +114,21 @@ fun OwnerDataPlanScreen() {
                 HorizontalDivider()
 
                 DataPlanValue(
-                    "Available for sharing",
+                    "Estimated available amount",
                     formatPlanData(plan.availableForSharingBytes)
                 )
 
-                if (plan.reserveReached) {
-                    Text(
-                        text = "Reserve limit reached. Sharing must stop.",
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
+                Text(
+                    text = "Resident data usage: Not measured yet",
+                    color = MaterialTheme.colorScheme.error
+                )
+
+                Text(
+                    text = "This is an estimate based on the amounts you enter. " +
+                        "Nexora does not yet read your Vodacom balance " +
+                        "or measure resident traffic.",
+                    style = MaterialTheme.typography.bodySmall
+                )
             }
         }
 
