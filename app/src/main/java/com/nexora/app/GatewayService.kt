@@ -47,14 +47,9 @@ class GatewayService : Service() {
         }
 
         fun stop(context: Context) {
-            val intent = Intent(
-                context,
-                GatewayService::class.java
-            ).apply {
-                action = ACTION_STOP
-            }
-
-            context.startService(intent)
+            context.stopService(
+                Intent(context, GatewayService::class.java)
+            )
         }
     }
 
@@ -81,15 +76,12 @@ class GatewayService : Service() {
 
                 DataUsageTracker.takeBaseline(this)
 
-                updateNotification("Gateway is ready for integration")
+                updateNotification(
+                    "Gateway service is running"
+                )
             }
 
             ACTION_STOP -> {
-                isRunning = false
-
-                DataUsageTracker.resetBaseline(this)
-
-                stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
             }
 
@@ -103,17 +95,16 @@ class GatewayService : Service() {
 
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+
             val channel = NotificationChannel(
                 CHANNEL_ID,
                 "Nexora Gateway",
                 NotificationManager.IMPORTANCE_LOW
             )
 
-            val manager = getSystemService(
+            getSystemService(
                 NotificationManager::class.java
-            )
-
-            manager.createNotificationChannel(channel)
+            ).createNotificationChannel(channel)
         }
     }
 
@@ -153,6 +144,7 @@ class GatewayService : Service() {
 
     override fun onDestroy() {
         isRunning = false
+        DataUsageTracker.resetBaseline(this)
         super.onDestroy()
     }
 }
