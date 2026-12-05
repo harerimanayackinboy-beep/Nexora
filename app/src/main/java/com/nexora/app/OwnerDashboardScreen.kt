@@ -1,0 +1,91 @@
+package com.nexora.app
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+
+@Composable
+fun OwnerDashboardScreen(
+    state: OwnerDashboardState,
+    loading: Boolean,
+    error: String,
+    onRefresh: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Text(
+            text = "NEXORA",
+            style = MaterialTheme.typography.headlineLarge
+        )
+
+        Text(
+            text = "OWNER DASHBOARD",
+            style = MaterialTheme.typography.titleMedium
+        )
+
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text("Gateway status")
+                Text(
+                    text = state.gatewayStatus,
+                    style = MaterialTheme.typography.headlineSmall
+                )
+            }
+        }
+
+        DashboardItem("Residents", state.residentCount.toString())
+        DashboardItem("Pending requests", state.pendingRequests.toString())
+        DashboardItem("Active sessions", state.activeSessions.toString())
+        DashboardItem(
+            "Total data usage",
+            formatDataUsage(state.totalUsageBytes)
+        )
+
+        if (error.isNotBlank()) {
+            Text(
+                text = error,
+                color = MaterialTheme.colorScheme.error
+            )
+        }
+
+        Button(
+            onClick = onRefresh,
+            enabled = !loading,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(if (loading) "Loading..." else "Refresh dashboard")
+        }
+    }
+}
+
+@Composable
+private fun DashboardItem(
+    title: String,
+    value: String
+) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(title, style = MaterialTheme.typography.bodyMedium)
+            Text(value, style = MaterialTheme.typography.titleLarge)
+        }
+    }
+}
+
+private fun formatDataUsage(bytes: Long): String {
+    if (bytes < 1024) return "$bytes B"
+
+    val kb = bytes / 1024.0
+    if (kb < 1024) return "%.2f KB".format(kb)
+
+    val mb = kb / 1024.0
+    if (mb < 1024) return "%.2f MB".format(mb)
+
+    val gb = mb / 1024.0
+    return "%.2f GB".format(gb)
+}
