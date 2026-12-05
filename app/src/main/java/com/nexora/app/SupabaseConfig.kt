@@ -1,4 +1,3 @@
-
 package com.nexora.app
 
 internal object SupabaseConfig {
@@ -8,6 +7,9 @@ internal object SupabaseConfig {
 
     const val PUBLISHABLE_KEY =
         "sb_publishable_z8SAJ_t4S-fVJFAKV6QpPg_HS2WNGtb"
+
+    const val OWNER_EMAIL =
+        "harerimanayackinboy@gmail.com"
 
     const val AUTH_LOGIN_URL =
         "$PROJECT_URL/auth/v1/token?grant_type=password"
