@@ -1,21 +1,10 @@
-
 package com.nexora.app
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,8 +16,11 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             MaterialTheme {
-                Surface(modifier = Modifier.fillMaxSize()) {
-                    NexoraHome()
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.background
+                ) {
+                    OwnerConsole()
                 }
             }
         }
@@ -36,7 +28,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun NexoraHome() {
+private fun OwnerConsole() {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -52,38 +44,46 @@ private fun NexoraHome() {
         Spacer(modifier = Modifier.height(8.dp))
 
         Text(
-            text = "Share access. Stay in control.",
-            style = MaterialTheme.typography.bodyLarge
+            text = "OWNER CONSOLE",
+            style = MaterialTheme.typography.titleMedium
         )
 
-        Spacer(modifier = Modifier.height(28.dp))
+        Spacer(modifier = Modifier.height(24.dp))
 
         Card(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(18.dp)) {
+            Column(modifier = Modifier.padding(20.dp)) {
                 Text(
-                    text = "Your sharing hub",
+                    text = "Internet Sharing Control",
                     style = MaterialTheme.typography.titleLarge
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
-                    text = "Manage access requests and data sharing " +
-                        "from one place."
+                    text = "Manage resident requests, approve access, " +
+                        "set data limits and monitor usage."
                 )
             }
         }
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        Button(onClick = {}) {
-            Text("Get started")
-        }
+        Text(
+            text = "Owner access only",
+            style = MaterialTheme.typography.titleMedium
+        )
 
         Spacer(modifier = Modifier.height(12.dp))
 
         Text(
-            text = "Internet sharing is not connected yet.",
+            text = "Supabase connection is not configured yet.",
+            style = MaterialTheme.typography.bodySmall
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text = "Internet gateway is not connected yet.",
             style = MaterialTheme.typography.bodySmall
         )
     }
