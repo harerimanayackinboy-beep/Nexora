@@ -1,23 +1,19 @@
-
 package com.nexora.app
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 
 class MainActivity : ComponentActivity() {
-
-    private var ownerAccessToken: String? = null
-    private var ownerUserId: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -31,6 +27,9 @@ class MainActivity : ComponentActivity() {
                     NexoraApp(
                         onLogin = { phone, password, onResult ->
                             loginOwner(phone, password, onResult)
+                        },
+                        onLoadDashboard = { token, onResult ->
+                            loadDashboard(token, onResult)
                         }
                     )
                 }
@@ -46,13 +45,31 @@ class MainActivity : ComponentActivity() {
         Thread {
             val result = SupabaseAuth.login(phone, password)
 
-            if (result.success) {
-                ownerAccessToken = result.accessToken
-                ownerUserId = result.userId
-            }
-
             runOnUiThread {
                 onResult(result)
+            }
+        }.start()
+    }
+
+    private fun loadDashboard(
+        token: String,
+        onResult: (OwnerDashboardState?, String) -> Unit
+    ) {
+        Thread {
+            try {
+                val state =
+                    OwnerDashboardRepository.loadDashboard(token)
+
+                runOnUiThread {
+                    onResult(state, "")
+                }
+            } catch (e: Exception) {
+                runOnUiThread {
+                    onResult(
+                        null,
+                        e.message ?: "Could not load dashboard"
+                    )
+                }
             }
         }.start()
     }
@@ -64,16 +81,25 @@ private fun NexoraApp(
         String,
         String,
         (OwnerLoginResult) -> Unit
+    ) -> Unit,
+    onLoadDashboard: (
+        String,
+        (OwnerDashboardState?, String) -> Unit
     ) -> Unit
 ) {
     var phone by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
-    var loggedIn by remember { mutableStateOf(false) }
+    var accessToken by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf("") }
 
-    if (loggedIn) {
-        OwnerDashboard()
+    val token = accessToken
+
+    if (token != null) {
+        OwnerDashboardContent(
+            accessToken = token,
+            onLoadDashboard = onLoadDashboard
+        )
     } else {
         Column(
             modifier = Modifier
@@ -115,7 +141,8 @@ private fun NexoraApp(
                 value = password,
                 onValueChange = { password = it },
                 label = { Text("Password") },
-                visualTransformation = PasswordVisualTransformation(),
+                visualTransformation =
+                    PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Password
                 ),
@@ -135,8 +162,10 @@ private fun NexoraApp(
                         loading = false
                         message = result.message
 
-                        if (result.success) {
-                            loggedIn = true
+                        if (result.success &&
+                            !result.accessToken.isNullOrBlank()
+                        ) {
+                            accessToken = result.accessToken
                         }
                     }
                 },
@@ -153,70 +182,58 @@ private fun NexoraApp(
 
             if (message.isNotBlank()) {
                 Spacer(modifier = Modifier.height(16.dp))
+
                 Text(
                     text = message,
-                    style = MaterialTheme.typography.bodyMedium
+                    color = MaterialTheme.colorScheme.error
                 )
             }
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            Text(
-                text = "Authorized Owner only",
-                style = MaterialTheme.typography.bodySmall
-            )
+            Text("Authorized Owner only")
         }
     }
 }
 
 @Composable
-private fun OwnerDashboard() {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Text(
-            text = "NEXORA",
-            style = MaterialTheme.typography.headlineLarge
-        )
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Text(
-            text = "OWNER DASHBOARD",
-            style = MaterialTheme.typography.titleLarge
-        )
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(20.dp)) {
-                Text(
-                    text = "Internet Sharing Control",
-                    style = MaterialTheme.typography.titleMedium
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Text(
-                    text = "Manage resident requests, approve access, " +
-                        "set data limits and monitor usage."
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        Text("Owner authentication successful.")
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Text(
-            text = "Internet gateway is not connected yet.",
-            style = MaterialTheme.typography.bodySmall
-        )
+private fun OwnerDashboardContent(
+    accessToken: String,
+    onLoadDashboard: (
+        String,
+        (OwnerDashboardState?, String) -> Unit
+    ) -> Unit
+) {
+    var state by remember {
+        mutableStateOf(OwnerDashboardState())
     }
+
+    var loading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf("") }
+
+    fun refreshDashboard() {
+        loading = true
+        error = ""
+
+        onLoadDashboard(accessToken) { newState, message ->
+            loading = false
+
+            if (newState != null) {
+                state = newState
+            }
+
+            error = message
+        }
+    }
+
+    LaunchedEffect(accessToken) {
+        refreshDashboard()
+    }
+
+    OwnerDashboardScreen(
+        state = state,
+        loading = loading,
+        error = error,
+        onRefresh = { refreshDashboard() }
+    )
 }
