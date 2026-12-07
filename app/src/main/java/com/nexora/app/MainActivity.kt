@@ -12,6 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 
 class MainActivity : ComponentActivity() {
@@ -34,6 +35,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun NexoraApp() {
     var password by remember { mutableStateOf("") }
+    var showPassword by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(false) }
     var accessToken by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf("") }
@@ -76,8 +78,21 @@ private fun NexoraApp() {
                 value = password,
                 onValueChange = { password = it },
                 label = { Text("Owner password") },
-                visualTransformation =
-                    PasswordVisualTransformation(),
+                visualTransformation = if (showPassword) {
+                    VisualTransformation.None
+                } else {
+                    PasswordVisualTransformation()
+                },
+                trailingIcon = {
+                    TextButton(
+                        onClick = {
+                            showPassword = !showPassword
+                        },
+                        enabled = !loading
+                    ) {
+                        Text(if (showPassword) "HIDE" else "SHOW")
+                    }
+                },
                 singleLine = true,
                 enabled = !loading,
                 modifier = Modifier.fillMaxWidth()
